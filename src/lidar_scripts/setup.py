@@ -15,8 +15,8 @@ setup(
     zip_safe=True,
     maintainer='thirdly',
     maintainer_email='subhamchhotaray2006@gmail.com',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    description='Point-cloud processing for the nodding lidar',
+    license='MIT',
     extras_require={
         'test': [
             'pytest',
@@ -24,6 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'scan_to_cloud = lidar_scripts.scan_to_cloud:main',
         ],
     },
 )
