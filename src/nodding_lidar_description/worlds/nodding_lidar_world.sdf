@@ -1,0 +1,94 @@
+<?xml version="1.0"?>
+<sdf version="1.7">
+  <world name="nodding_lidar_world">
+    <physics name="default_physics" type="dart">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <dart>
+        <collision_detector>fcl</collision_detector>
+      </dart>
+    </physics>
+
+    <plugin filename="ignition-gazebo-physics-system"
+            name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="ignition-gazebo-user-commands-system"
+            name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="ignition-gazebo-scene-broadcaster-system"
+            name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <plugin filename="ignition-gazebo-sensors-system"
+            name="ignition::gazebo::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <light name="sun" type="directional">
+      <pose>0 0 5 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground">
+      <static>true</static>
+      <link name="ground_link">
+        <collision name="ground_collision">
+          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
+        </collision>
+        <visual name="ground_visual">
+          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
+          <material><ambient>0.55 0.57 0.6 1</ambient><diffuse>0.55 0.57 0.6 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="mount_platform">
+      <static>true</static>
+      <pose>-0.0075 -0.0285 0.25 0 0 0</pose>
+      <link name="platform">
+        <collision name="collision">
+          <geometry><box><size>0.6 0.3 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.6 0.3 0.5</size></box></geometry>
+          <material><ambient>0.2 0.35 0.55 1</ambient><diffuse>0.2 0.35 0.55 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="obstacle_cylinder">
+      <static>true</static>
+      <pose>2 0 0.4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision"><geometry><cylinder><radius>0.25</radius><length>0.8</length></cylinder></geometry></collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>0.25</radius><length>0.8</length></cylinder></geometry>
+          <material><ambient>0.8 0.25 0.15 1</ambient><diffuse>0.8 0.25 0.15 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="obstacle_box">
+      <static>true</static>
+      <pose>-2 1.5 0.5 0 0 0</pose>
+      <link name="body">
+        <collision name="collision"><geometry><box><size>0.6 0.6 1</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.6 0.6 1</size></box></geometry>
+          <material><ambient>0.2 0.65 0.3 1</ambient><diffuse>0.2 0.65 0.3 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="obstacle_short_box">
+      <static>true</static>
+      <pose>0 -2 0.3 0 0 0</pose>
+      <link name="body">
+        <collision name="collision"><geometry><box><size>0.7 0.5 0.6</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.7 0.5 0.6</size></box></geometry>
+          <material><ambient>0.75 0.65 0.15 1</ambient><diffuse>0.75 0.65 0.15 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>
