@@ -1,0 +1,40 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/RobotModel
+      Name: Nodding lidar
+      Enabled: true
+      Visual Enabled: true
+      Collision Enabled: false
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        History Policy: Keep Last
+        Depth: 5
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: false
+      Frame Timeout: 15
+      Show Arrows: false
+      Show Axes: true
+      Show Names: true
+      Marker Scale: 0.25
+  Enabled: true
+  Global Options:
+    Fixed Frame: base_link
+    Background Color: 36; 38; 45
+    Frame Rate: 30
+  Tools:
+    - Class: rviz_default_plugins/Interact
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 0.58
+      Focal Point: {X: -0.035, Y: 0.015, Z: 0.065}
+      Pitch: 0.45
+      Yaw: 0.9
