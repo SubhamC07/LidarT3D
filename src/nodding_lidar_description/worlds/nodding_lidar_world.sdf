@@ -1,6 +1,8 @@
 <?xml version="1.0"?>
 <sdf version="1.7">
   <world name="nodding_lidar_world">
+
+    <!-- Physics -->
     <physics name="default_physics" type="dart">
       <max_step_size>0.001</max_step_size>
       <real_time_factor>1.0</real_time_factor>
@@ -9,8 +11,11 @@
       </dart>
     </physics>
 
+    <!-- Gazebo systems -->
     <plugin filename="ignition-gazebo-physics-system"
             name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="ignition-gazebo-imu-system"
+            name="gz::sim::systems::Imu"/>
     <plugin filename="ignition-gazebo-user-commands-system"
             name="ignition::gazebo::systems::UserCommands"/>
     <plugin filename="ignition-gazebo-scene-broadcaster-system"
@@ -20,6 +25,7 @@
       <render_engine>ogre2</render_engine>
     </plugin>
 
+    <!-- Lighting -->
     <light name="sun" type="directional">
       <pose>0 0 5 0 0 0</pose>
       <cast_shadows>true</cast_shadows>
@@ -28,19 +34,121 @@
       <direction>-0.5 0.1 -0.9</direction>
     </light>
 
+    <!-- Ground plane: also acts as the floor of the house -->
     <model name="ground">
       <static>true</static>
       <link name="ground_link">
         <collision name="ground_collision">
-          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>30 30</size>
+            </plane>
+          </geometry>
         </collision>
         <visual name="ground_visual">
-          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
-          <material><ambient>0.55 0.57 0.6 1</ambient><diffuse>0.55 0.57 0.6 1</diffuse></material>
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>30 30</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.55 0.57 0.6 1</ambient>
+            <diffuse>0.55 0.57 0.6 1</diffuse>
+          </material>
         </visual>
       </link>
     </model>
 
+    <!--
+      HOUSE STRUCTURE
+      Outer footprint: 10 m x 10 m
+      Wall height: 3 m
+      Wall thickness: 0.2 m
+      Roof underside: z = 3 m
+      The ground plane above is used as the floor; no extra floor slab is added.
+    -->
+    <model name="house_structure">
+      <static>true</static>
+
+      <!-- North wall: y = +4.9 m -->
+      <link name="north_wall">
+        <pose>0 4.9 1.5 0 0 0</pose>
+        <collision name="collision">
+          <geometry><box><size>10 0.2 3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>10 0.2 3</size></box></geometry>
+          <material>
+            <ambient>0.72 0.74 0.78 1</ambient>
+            <diffuse>0.72 0.74 0.78 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- South wall: y = -4.9 m -->
+      <link name="south_wall">
+        <pose>0 -4.9 1.5 0 0 0</pose>
+        <collision name="collision">
+          <geometry><box><size>10 0.2 3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>10 0.2 3</size></box></geometry>
+          <material>
+            <ambient>0.72 0.74 0.78 1</ambient>
+            <diffuse>0.72 0.74 0.78 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- East wall: x = +4.9 m -->
+      <link name="east_wall">
+        <pose>4.9 0 1.5 0 0 0</pose>
+        <collision name="collision">
+          <geometry><box><size>0.2 9.6 3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 9.6 3</size></box></geometry>
+          <material>
+            <ambient>0.65 0.68 0.73 1</ambient>
+            <diffuse>0.65 0.68 0.73 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- West wall: x = -4.9 m -->
+      <link name="west_wall">
+        <pose>-4.9 0 1.5 0 0 0</pose>
+        <collision name="collision">
+          <geometry><box><size>0.2 9.6 3</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 9.6 3</size></box></geometry>
+          <material>
+            <ambient>0.65 0.68 0.73 1</ambient>
+            <diffuse>0.65 0.68 0.73 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- Roof: bottom surface is at z = 3 m -->
+      <!-- <link name="roof">
+        <pose>0 0 3.1 0 0 0</pose>
+        <collision name="collision">
+          <geometry><box><size>10 10 0.2</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>10 10 0.2</size></box></geometry>
+          <material>
+            <ambient>0.35 0.38 0.43 1</ambient>
+            <diffuse>0.35 0.38 0.43 1</diffuse>
+          </material>
+        </visual>
+      </link> -->
+    </model>
+
+    <!-- Original central mount platform -->
     <model name="mount_platform">
       <static>true</static>
       <pose>-0.0075 -0.0285 0.25 0 0 0</pose>
@@ -50,45 +158,138 @@
         </collision>
         <visual name="visual">
           <geometry><box><size>0.6 0.3 0.5</size></box></geometry>
-          <material><ambient>0.2 0.35 0.55 1</ambient><diffuse>0.2 0.35 0.55 1</diffuse></material>
+          <material>
+            <ambient>0.2 0.35 0.55 1</ambient>
+            <diffuse>0.2 0.35 0.55 1</diffuse>
+          </material>
         </visual>
       </link>
     </model>
 
+    <!-- Original ground-level cylinder -->
     <model name="obstacle_cylinder">
       <static>true</static>
       <pose>2 0 0.4 0 0 0</pose>
       <link name="body">
-        <collision name="collision"><geometry><cylinder><radius>0.25</radius><length>0.8</length></cylinder></geometry></collision>
+        <collision name="collision">
+          <geometry><cylinder><radius>0.25</radius><length>0.8</length></cylinder></geometry>
+        </collision>
         <visual name="visual">
           <geometry><cylinder><radius>0.25</radius><length>0.8</length></cylinder></geometry>
-          <material><ambient>0.8 0.25 0.15 1</ambient><diffuse>0.8 0.25 0.15 1</diffuse></material>
+          <material>
+            <ambient>0.8 0.25 0.15 1</ambient>
+            <diffuse>0.8 0.25 0.15 1</diffuse>
+          </material>
         </visual>
       </link>
     </model>
 
+    <!-- Original ground-level box -->
     <model name="obstacle_box">
       <static>true</static>
       <pose>-2 1.5 0.5 0 0 0</pose>
       <link name="body">
-        <collision name="collision"><geometry><box><size>0.6 0.6 1</size></box></geometry></collision>
+        <collision name="collision">
+          <geometry><box><size>0.6 0.6 1</size></box></geometry>
+        </collision>
         <visual name="visual">
           <geometry><box><size>0.6 0.6 1</size></box></geometry>
-          <material><ambient>0.2 0.65 0.3 1</ambient><diffuse>0.2 0.65 0.3 1</diffuse></material>
+          <material>
+            <ambient>0.2 0.65 0.3 1</ambient>
+            <diffuse>0.2 0.65 0.3 1</diffuse>
+          </material>
         </visual>
       </link>
     </model>
 
+    <!-- Original short ground-level box -->
     <model name="obstacle_short_box">
       <static>true</static>
       <pose>0 -2 0.3 0 0 0</pose>
       <link name="body">
-        <collision name="collision"><geometry><box><size>0.7 0.5 0.6</size></box></geometry></collision>
+        <collision name="collision">
+          <geometry><box><size>0.7 0.5 0.6</size></box></geometry>
+        </collision>
         <visual name="visual">
           <geometry><box><size>0.7 0.5 0.6</size></box></geometry>
-          <material><ambient>0.75 0.65 0.15 1</ambient><diffuse>0.75 0.65 0.15 1</diffuse></material>
+          <material>
+            <ambient>0.75 0.65 0.15 1</ambient>
+            <diffuse>0.75 0.65 0.15 1</diffuse>
+          </material>
         </visual>
       </link>
     </model>
+
+    <!-- Two additional elevated boxes at 80% of the 3 m wall height -->
+    <!-- Their centres are at z = 2.4 m; each box is 0.4 m tall. -->
+    <model name="upper_obstacle_box_1">
+      <static>true</static>
+      <pose>-2.2 -1.4 2.4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>0.8 0.8 0.4</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.8 0.8 0.4</size></box></geometry>
+          <material>
+            <ambient>0.85 0.35 0.15 1</ambient>
+            <diffuse>0.85 0.35 0.15 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="upper_obstacle_box_2">
+      <static>true</static>
+      <pose>2.2 1.5 2.4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><box><size>0.8 0.8 0.4</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.8 0.8 0.4</size></box></geometry>
+          <material>
+            <ambient>0.55 0.25 0.75 1</ambient>
+            <diffuse>0.55 0.25 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Two spherical obstacles resting on the ground -->
+    <model name="ground_sphere_1">
+      <static>true</static>
+      <pose>-3 -2.5 0.3 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><sphere><radius>0.3</radius></sphere></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.3</radius></sphere></geometry>
+          <material>
+            <ambient>0.15 0.55 0.85 1</ambient>
+            <diffuse>0.15 0.55 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="ground_sphere_2">
+      <static>true</static>
+      <pose>3 2.5 0.4 0 0 0</pose>
+      <link name="body">
+        <collision name="collision">
+          <geometry><sphere><radius>0.4</radius></sphere></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.4</radius></sphere></geometry>
+          <material>
+            <ambient>0.9 0.7 0.15 1</ambient>
+            <diffuse>0.9 0.7 0.15 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
   </world>
 </sdf>
