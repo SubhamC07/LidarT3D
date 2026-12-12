@@ -14,7 +14,7 @@ def setup(context):
     mode = LaunchConfiguration('mode').perform(context)
     freq = float(LaunchConfiguration('frequency_hz').perform(context))
     direction = int(LaunchConfiguration('direction').perform(context))
-    model = xacro.process_file(str(share/'urdf'/'nodding_lidar.urdf.xacro')).toxml()
+    model = xacro.process_file(str(share/'urdf'/'moving_base.urdf.xacro')).toxml()
     actions = [Node(package='robot_state_publisher', executable='robot_state_publisher',
                     output='screen', parameters=[{'robot_description': model,
                                                   'publish_frequency': 100.0}])]
@@ -29,6 +29,7 @@ def setup(context):
         params['frequency_hz'] = freq
         params['direction'] = direction
         params['input_mode'] = 'command' if mode == 'gui' else 'continuous'
+        params['publish_wheel_states'] = True
         actions.append(Node(package=pkg, executable='nodding_lidar_demo.py',
                             output='screen', parameters=[params]))
         if mode == 'gui':

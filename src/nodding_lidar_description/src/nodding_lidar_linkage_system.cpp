@@ -38,6 +38,8 @@ class LinkageSystem final : public ignition::gazebo::System,
         return;
       }
       this->joints.emplace_back(entity);
+      this->joints.back().EnablePositionCheck(_ecm);
+      this->joints.back().EnableVelocityCheck(_ecm);
     }
 
     const std::array<std::string, 3> topics{
@@ -84,7 +86,24 @@ class LinkageSystem final : public ignition::gazebo::System,
     }
 
     for (std::size_t i = 0; i < this->joints.size(); ++i)
-      this->joints[i].ResetPosition(_ecm, std::vector<double>{targets[i]});
+    {
+      const auto position = this->joints[i].Position(_ecm);
+      const auto velocity = this->joints[i].Velocity(_ecm);
+      if (!position || position->empty() || !velocity || velocity->empty() ||
+          !std::isfinite(position->front()) ||
+          !std::isfinite(velocity->front()))
+      {
+        ignerr << "Nodding lidar linkage cannot read state for joint ["
+                 << this->joints[i].Name(_ecm).value_or("<unknown>") << "]\n";
+        this->configured = false;
+        return;
+      }
+
+      const double force = std::clamp(
+        5.0 * (targets[i] - position->front()) -
+        0.02 * velocity->front(), -2.0, 2.0);
+      this->joints[i].SetForce(_ecm, std::vector<double>{force});
+    }
   }
 
   private: ignition::transport::Node node;

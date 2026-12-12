@@ -1,0 +1,579 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="nodding_lidar">
+  <xacro:arg name="mesh_uri" default="package://nodding_lidar_description/meshes" />
+  <xacro:arg name="gazebo_joint_control" default="true" />
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/base_plate.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="base_plate">
+        <color rgba="0.38 0.53 0.68 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.067 0.09" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/stepper_motor.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="stepper_motor">
+        <color rgba="0.19 0.20 0.22 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.024 0.18" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/bearing_block.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="bearing_block">
+        <color rgba="0.38 0.53 0.68 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.024 0.18" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/bearing_608_reference.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="bearing_608_reference">
+        <color rgba="0.70 0.72 0.74 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.009 0.18" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/bearing_block.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="bearing_block">
+        <color rgba="0.38 0.53 0.68 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.009 0.18" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/bearing_608_reference.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="bearing_608_reference">
+        <color rgba="0.70 0.72 0.74 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.0075 -0.0035 0.004" rpy="0 0 0" />
+      <geometry>
+        <box size="0.165 0.219 0.008" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 -0.087 0.09" rpy="0 0 0" />
+      <geometry>
+        <box size="0.0423 0.04 0.0423" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.019075 -0.0635 0.061575" rpy="0 0 0" />
+      <geometry>
+        <box size="0.01415 0.007 0.10915" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.019075 -0.0635 0.061575" rpy="0 0 0" />
+      <geometry>
+        <box size="0.01415 0.007 0.10915" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 -0.0635 0.0425" rpy="0 0 0" />
+      <geometry>
+        <box size="0.024 0.007 0.071" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 -0.0635 0.109075" rpy="0 0 0" />
+      <geometry>
+        <box size="0.024 0.007 0.01415" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 -0.024 0.1025" rpy="0 0 0" />
+      <geometry>
+        <box size="0.038 0.007 0.189" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 -0.009 0.1025" rpy="0 0 0" />
+      <geometry>
+        <box size="0.038 0.007 0.189" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.0054 -0.02688 0.023" rpy="0 0 0" />
+      <mass value="1.2" />
+      <inertia ixx="0.0057961" iyy="0.0037225" izz="0.0075186" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+  </link>
+  <link name="crank_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/crank_disc.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="crank_disc">
+        <color rgba="0.82 0.43 0.17 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.014 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/motor_shaft.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="motor_shaft">
+        <color rgba="0.70 0.72 0.74 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.0304955097469 -0.004 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/pivot_pin.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pivot_pin">
+        <color rgba="0.70 0.72 0.74 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.0304955097469 0.004 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/crank_spacer.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="crank_spacer">
+        <color rgba="0.70 0.72 0.74 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="-1.57079632679 0 0" />
+      <geometry>
+        <cylinder radius="0.0359955097469" length="0.008" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0.085" />
+      <inertia ixx="3.716417379e-05" iyy="7.342168091e-05" izz="3.716417379e-05" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+  </link>
+  <link name="rod_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/connecting_rod.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="connecting_rod">
+        <color rgba="0.88 0.65 0.20 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.0460054993595 0 0" rpy="0 0 0" />
+      <geometry>
+        <box size="0.105010998719 0.006 0.013" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.0460054993595 0 0" rpy="0 0 0" />
+      <mass value="0.02" />
+      <inertia ixx="3.416666667e-07" iyy="1.866051642e-05" izz="1.843884975e-05" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+  </link>
+  <link name="pinion_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/drive_hub.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="drive_hub">
+        <color rgba="0.84 0.49 0.18 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/axle.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="axle">
+        <color rgba="0.70 0.72 0.74 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.036 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/rocker_arm.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="rocker_arm">
+        <color rgba="0.60 0.69 0.25 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.036 -0.049 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/pivot_pin.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="pivot_pin">
+        <color rgba="0.70 0.72 0.74 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.036 -0.0411 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/rocker_spacer.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="rocker_spacer">
+        <color rgba="0.70 0.72 0.74 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="-1.57079632679 0 0" />
+      <geometry>
+        <cylinder radius="0.0215" length="0.01" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 -0.018 0" rpy="-1.57079632679 0 0" />
+      <geometry>
+        <cylinder radius="0.004" length="0.06" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.018 -0.036 0" rpy="0 0 0" />
+      <geometry>
+        <box size="0.052 0.008 0.016" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 -0.012 0" rpy="0 0 0" />
+      <mass value="0.08" />
+      <inertia ixx="4.202666667e-05" iyy="3.605333333e-05" izz="4.202666667e-05" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+  </link>
+  <link name="lidar_mount_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/lidar_bracket.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="lidar_bracket">
+        <color rgba="0.38 0.53 0.68 1" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0.062 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="$(arg mesh_uri)/rplidar_a1.STL" scale="1 1 1" />
+      </geometry>
+      <material name="rplidar_a1">
+        <color rgba="0.19 0.20 0.23 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.01337 0.062 -0.0025" rpy="0 0 0" />
+      <geometry>
+        <box size="0.09674 0.07028 0.055" />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.01337 0.062 -0.0405" rpy="0 0 0" />
+      <geometry>
+        <box size="0.10874 0.08228 0.005" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.01337 0.055 -0.0095" rpy="0 0 0" />
+      <mass value="0.215" />
+      <inertia ixx="0.0002041424713" iyy="0.0002947002778" izz="0.0003331494158" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+  </link>
+  <link name="laser" />
+  <joint name="pinion_joint" type="revolute">
+    <parent link="base_link" />
+    <child link="pinion_link" />
+    <origin xyz="0 0 0.18" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.0471975512" upper="1.0471975512" effort="2" velocity="4" />
+  </joint>
+  <joint name="lidar_mount_joint" type="fixed">
+    <parent link="pinion_link" />
+    <child link="lidar_mount_link" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+  <joint name="laser_joint" type="fixed">
+    <parent link="lidar_mount_link" />
+    <child link="laser" />
+    <origin xyz="0 0.062 0" rpy="0 0 0" />
+  </joint>
+  <joint name="crank_joint" type="continuous">
+    <parent link="base_link" />
+    <child link="crank_link" />
+    <origin xyz="0 -0.053 0.09" rpy="0 0.0604668184513 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <joint name="rod_visual_joint" type="continuous">
+    <parent link="crank_link" />
+    <child link="rod_link" />
+    <origin xyz="0.0304955097469 0.0089 0" rpy="0 -1.57079632679 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+  <gazebo>
+    <xacro:if value="$(arg gazebo_joint_control)">
+      <plugin filename="nodding_lidar_linkage_system" name="nodding_lidar::LinkageSystem" />
+    </xacro:if>
+    <plugin filename="ignition-gazebo-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher" />
+  </gazebo>
+
+  <!-- ================================================================
+       2WD differential-drive chassis (added). Everything above is the
+       original model; nothing in it was renamed or moved.
+
+       The existing plate and lidar assembly (base_link) now sits on top
+       of a 0.8 x 0.4 x 0.2 m chassis box. base_link stays the root
+       frame: its origin is the underside of the plate, which is the top
+       face of the chassis, centred over the drive axle.
+
+       Frames (x forward, y left, z up):
+         chassis_link     box centre, 0.1 m below base_link
+         left/right wheel on the sides of the chassis, axle along y
+         front/rear caster frictionless balls under the chassis
+       ================================================================ -->
+  <xacro:property name="chassis_x" value="0.8" />
+  <xacro:property name="chassis_y" value="0.4" />
+  <xacro:property name="chassis_z" value="0.2" />
+  <xacro:property name="chassis_mass" value="15.0" />
+  <xacro:property name="ground_clearance" value="0.05" />
+  <xacro:property name="wheel_radius" value="0.12" />
+  <xacro:property name="wheel_width" value="0.12" />
+  <xacro:property name="wheel_mass" value="0.4" />
+  <xacro:property name="wheel_gap" value="0.005" />
+  <!-- centre to centre: chassis width + wheel width + gaps on both sides -->
+  <xacro:property name="wheel_separation" value="${chassis_y + wheel_width + 2 * wheel_gap}" />
+  <!-- heights in the chassis_link frame -->
+  <xacro:property name="ground_z" value="${-(chassis_z / 2 + ground_clearance)}" />
+  <xacro:property name="axle_z" value="${ground_z + wheel_radius}" />
+  <xacro:property name="caster_radius" value="0.025" />
+  <xacro:property name="caster_mass" value="0.1" />
+  <xacro:property name="caster_x" value="0.32" />
+
+  <link name="chassis_link">
+    <visual>
+      <origin xyz="0 0 -0.002" rpy="0 0 0" />
+      <geometry>
+        <box size="${chassis_x} ${chassis_y} ${chassis_z}" />
+      </geometry>
+      <material name="chassis_body">
+        <color rgba="0.30 0.34 0.40 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.002" rpy="0 0 0" />
+      <geometry>
+        <box size="${chassis_x} ${chassis_y} ${chassis_z}" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 -0.002" rpy="0 0 0" />
+      <mass value="${chassis_mass}" />
+      <inertia ixx="${chassis_mass * (chassis_y * chassis_y + chassis_z * chassis_z) / 12}"
+               iyy="${chassis_mass * (chassis_x * chassis_x + chassis_z * chassis_z) / 12}"
+               izz="${chassis_mass * (chassis_x * chassis_x + chassis_y * chassis_y) / 12}"
+               ixy="0" ixz="0" iyz="0" />
+    </inertial>
+  </link>
+  <!-- top face of the chassis is flush with the underside of the plate -->
+  <joint name="chassis_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="chassis_link" />
+    <origin xyz="0 0 ${-chassis_z / 2}" rpy="0 0 0" />
+  </joint>
+
+  <xacro:macro name="drive_wheel" params="side y_sign">
+    <link name="${side}_wheel_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0" />
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}" />
+        </geometry>
+        <material name="drive_wheel">
+          <color rgba="0.10 0.10 0.10 1" />
+        </material>
+      </visual>
+      <!-- axle stub from the wheel hub to the chassis side (visual only) -->
+      <visual>
+        <origin xyz="0 ${-y_sign * (wheel_width / 2 + wheel_gap) / 2} 0" rpy="${pi/2} 0 0" />
+        <geometry>
+          <cylinder radius="0.012" length="${wheel_width / 2 + wheel_gap}" />
+        </geometry>
+        <material name="wheel_axle">
+          <color rgba="0.70 0.72 0.74 1" />
+        </material>
+      </visual>
+      <!-- rim marker so wheel rotation is visible (visual only) -->
+      <visual>
+        <origin xyz="${wheel_radius * 0.7} 0 0" rpy="0 0 0" />
+        <geometry>
+          <box size="0.03 ${wheel_width + 0.002} 0.015" />
+        </geometry>
+        <material name="wheel_marker">
+          <color rgba="0.90 0.90 0.90 1" />
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0" />
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}" />
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="${wheel_mass}" />
+        <inertia ixx="${wheel_mass * (3 * wheel_radius * wheel_radius + wheel_width * wheel_width) / 12}"
+                 iyy="${0.5 * wheel_mass * wheel_radius * wheel_radius}"
+                 izz="${wheel_mass * (3 * wheel_radius * wheel_radius + wheel_width * wheel_width) / 12}"
+                 ixy="0" ixz="0" iyz="0" />
+      </inertial>
+    </link>
+    <!-- axis +y: positive rotation drives the robot forward (+x) -->
+    <joint name="${side}_wheel_joint" type="continuous">
+      <parent link="chassis_link" />
+      <child link="${side}_wheel_link" />
+      <origin xyz="0.15 ${y_sign * wheel_separation / 2} ${axle_z}" rpy="0 0 0" />
+      <axis xyz="0 1 0" />
+    </joint>
+    <gazebo reference="${side}_wheel_link">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:macro name="ball_caster" params="name x">
+    <link name="${name}_caster_link">
+      <visual>
+        <origin xyz="0 0 -0.002" rpy="0 0 0" />
+        <geometry>
+          <box size="0.05 0.05 0.004" />
+        </geometry>
+        <material name="caster_plate">
+          <color rgba="0.45 0.47 0.50 1" />
+        </material>
+      </visual>
+      <visual>
+        <origin xyz="0 0 ${-(ground_clearance - caster_radius)}" rpy="0 0 0" />
+        <geometry>
+          <sphere radius="${caster_radius}" />
+        </geometry>
+        <material name="caster_ball">
+          <color rgba="0.70 0.72 0.74 1" />
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${-(ground_clearance - caster_radius)}" rpy="0 0 0" />
+        <geometry>
+          <sphere radius="${caster_radius}" />
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 ${-(ground_clearance - caster_radius)}" rpy="0 0 0" />
+        <mass value="${caster_mass}" />
+        <inertia ixx="${0.4 * caster_mass * caster_radius * caster_radius}"
+                 iyy="${0.4 * caster_mass * caster_radius * caster_radius}"
+                 izz="${0.4 * caster_mass * caster_radius * caster_radius}"
+                 ixy="0" ixz="0" iyz="0" />
+      </inertial>
+    </link>
+    <!-- mounted on the underside of the chassis -->
+    <joint name="${name}_caster_joint" type="fixed">
+      <parent link="chassis_link" />
+      <child link="${name}_caster_link" />
+      <origin xyz="${x} 0 ${-chassis_z / 2}" rpy="0 0 0" />
+    </joint>
+    <!-- frictionless so the ball never fights the drive wheels -->
+    <gazebo reference="${name}_caster_link">
+      <mu1>0.0</mu1>
+      <mu2>0.0</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:drive_wheel side="left" y_sign="1" />
+  <xacro:drive_wheel side="right" y_sign="-1" />
+  <xacro:ball_caster name="rear" x="${-caster_x}" />
+
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${wheel_separation}</wheel_separation>
+      <wheel_radius>${wheel_radius}</wheel_radius>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <max_linear_velocity>0.6</max_linear_velocity>
+      <min_linear_velocity>-0.6</min_linear_velocity>
+      <max_angular_velocity>2.0</max_angular_velocity>
+      <min_angular_velocity>-2.0</min_angular_velocity>
+      <max_linear_acceleration>1.0</max_linear_acceleration>
+      <min_linear_acceleration>-1.0</min_linear_acceleration>
+      <max_angular_acceleration>2.0</max_angular_acceleration>
+      <min_angular_acceleration>-2.0</min_angular_acceleration>
+    </plugin>
+  </gazebo>
+
+  <!-- The original <gazebo reference="base_link"> block set kinematic=true
+       and gravity=false, which pins base_link in place so no drive could
+       move it. It is removed so the base is a normal dynamic body. -->
+  <gazebo reference="crank_link">
+    <gravity>false</gravity>
+  </gazebo>
+  <gazebo reference="rod_link">
+    <gravity>false</gravity>
+  </gazebo>
+  <gazebo reference="pinion_link">
+    <gravity>false</gravity>
+  </gazebo>
+  <gazebo reference="lidar_mount_link">
+    <gravity>false</gravity>
+  </gazebo>
+  <gazebo reference="laser">
+    <sensor name="laser" type="gpu_lidar">
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+      <topic>scan</topic>
+      <update_rate>10</update_rate>
+      <gz_frame_id>laser</gz_frame_id>
+      <pose>0 0 0 0 0 0</pose>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1.0</resolution>
+            <min_angle>-3.14</min_angle>
+            <max_angle>3.14</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>1</samples>
+            <resolution>0.01</resolution>
+            <min_angle>0</min_angle>
+            <max_angle>0</max_angle>
+          </vertical>
+        </scan>
+        <range>
+          <min>1.0</min>
+          <max>8.0</max>
+          <resolution>0.02</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </lidar>
+    </sensor>
+  </gazebo>
+</robot>

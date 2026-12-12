@@ -32,6 +32,12 @@ class CrankDrivenMotion(Node):
         )
         self.input_mode = str(self.declare_parameter('input_mode', 'continuous').value)
         self.gazebo_control = bool(self.declare_parameter('gazebo_control', False).value)
+        self.publish_wheel_states = bool(
+            self.declare_parameter('publish_wheel_states', False).value
+        )
+        self.use_gazebo_wheel_states = bool(
+            self.declare_parameter('use_gazebo_wheel_states', False).value
+        )
         rate = float(self.declare_parameter('publish_rate_hz', 100.0).value)
         dimensions = (self.crank_radius, self.rocker_radius, self.coupler_length,
                       self.ground_length, self.crank_zero_angle, rate)
@@ -47,6 +53,11 @@ class CrankDrivenMotion(Node):
         self.last_update = self.get_clock().now()
         self.add_on_set_parameters_callback(self._on_parameters_set)
         self.pub = self.create_publisher(JointState, 'joint_states', 10)
+        self.wheel_positions = {'left_wheel_joint': 0.0, 'right_wheel_joint': 0.0}
+        if self.use_gazebo_wheel_states:
+            self.create_subscription(
+                JointState, '/gazebo_joint_states', self.update_wheel_states, 10
+            )
         if self.gazebo_control:
             joints = ('pinion_joint', 'crank_joint', 'rod_visual_joint')
             self.gazebo_pubs = {
@@ -107,6 +118,11 @@ class CrankDrivenMotion(Node):
         if math.isfinite(msg.data):
             self.manual_offset = float(msg.data)
 
+    def update_wheel_states(self, msg):
+        for name, position in zip(msg.name, msg.position):
+            if name in self.wheel_positions and math.isfinite(position):
+                self.wheel_positions[name] = position
+
     def tick(self):
         now = self.get_clock().now()
         if self.input_mode == 'continuous':
@@ -122,12 +138,23 @@ class CrankDrivenMotion(Node):
         msg.header.stamp = now.to_msg()
         msg.name = ['pinion_joint', 'crank_joint', 'rod_visual_joint']
         msg.position = [rocker, crank, coupler]
+        if self.publish_wheel_states:
+            msg.name.extend(('left_wheel_joint', 'right_wheel_joint'))
+            msg.position.extend((
+                self.wheel_positions['left_wheel_joint'],
+                self.wheel_positions['right_wheel_joint'],
+            ))
         self.pub.publish(msg)
         if self.gazebo_control:
-            for name, position in zip(msg.name, msg.position):
+            gazebo_positions = {
+                'pinion_joint': rocker,
+                'crank_joint': crank,
+                'rod_visual_joint': coupler,
+            }
+            for name, publisher in self.gazebo_pubs.items():
                 command = Float64()
-                command.data = position
-                self.gazebo_pubs[name].publish(command)
+                command.data = gazebo_positions[name]
+                publisher.publish(command)
 
 
 def main(args=None):

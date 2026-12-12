@@ -20,7 +20,7 @@ def generate_launch_description():
     ros_gz_sim_share = Path(get_package_share_directory('ros_gz_sim'))
     world = share / 'worlds' / 'nodding_lidar_world.sdf'
     robot_description = Command([
-        'xacro ', str(share / 'urdf' / 'nodding_lidar.urdf.xacro'),
+        'xacro ', str(share / 'urdf' / 'moving_base.urdf.xacro'),
         ' gazebo_joint_control:=', LaunchConfiguration('gazebo_joint_control'),
     ])
 
@@ -44,36 +44,34 @@ def generate_launch_description():
         parameters=[{
             'robot_description': ParameterValue(robot_description, value_type=str),
             'use_sim_time': True,
+            'publish_frequency': 100.0,
         }],
     )
-    joint_states = TimerAction(
-        period=7.0,
-        actions=[
-            Node(
-                package='nodding_lidar_description',
-                executable='nodding_lidar_demo.py',
-                name='nodding_lidar_state',
-                output='screen',
-                parameters=[{
-                    'input_mode': 'continuous',
-                    'gazebo_control': ParameterValue(
-                        LaunchConfiguration('gazebo_joint_control'), value_type=bool
-                    ),
-                    'frequency_hz': ParameterValue(
-                        LaunchConfiguration('frequency_hz'), value_type=float
-                    ),
-                    'direction': ParameterValue(
-                        LaunchConfiguration('direction'), value_type=int
-                    ),
-                    'crank_radius_m': 0.0304955097469,
-                    'rocker_radius_m': 0.036,
-                    'coupler_length_m': 0.092010998719,
-                    'ground_length_m': 0.09,
-                    'crank_zero_angle_rad': 0.0604668184513,
-                    'use_sim_time': True,
-                }],
-            )
-        ],
+    joint_states = Node(
+        package='nodding_lidar_description',
+        executable='nodding_lidar_demo.py',
+        name='nodding_lidar_state',
+        output='screen',
+        parameters=[{
+            'input_mode': 'continuous',
+            'gazebo_control': ParameterValue(
+                LaunchConfiguration('gazebo_joint_control'), value_type=bool
+            ),
+            'frequency_hz': ParameterValue(
+                LaunchConfiguration('frequency_hz'), value_type=float
+            ),
+            'direction': ParameterValue(
+                LaunchConfiguration('direction'), value_type=int
+            ),
+            'crank_radius_m': 0.0304955097469,
+            'rocker_radius_m': 0.036,
+            'coupler_length_m': 0.092010998719,
+            'ground_length_m': 0.09,
+            'crank_zero_angle_rad': 0.0604668184513,
+            'use_sim_time': True,
+            'publish_wheel_states': True,
+            'use_gazebo_wheel_states': True,
+        }],
     )
     bridge = Node(
         package='ros_gz_bridge',
@@ -81,11 +79,19 @@ def generate_launch_description():
         arguments=[
             '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
             '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
+            '/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist',
+            '/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry',
+            '/tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V',
+            '/world/nodding_lidar_world/model/nodding_lidar/joint_state@sensor_msgs/msg/JointState[gz.msgs.Model',
             '/model/nodding_lidar/crank_joint/cmd_pos@std_msgs/msg/Float64]ignition.msgs.Double',
             '/model/nodding_lidar/pinion_joint/cmd_pos@std_msgs/msg/Float64]ignition.msgs.Double',
             '/model/nodding_lidar/rod_visual_joint/cmd_pos@std_msgs/msg/Float64]ignition.msgs.Double',
         ],
         output='screen',
+        remappings=[(
+            '/world/nodding_lidar_world/model/nodding_lidar/joint_state',
+            '/gazebo_joint_states',
+        )],
     )
     spawn_robot = TimerAction(
         period=5.0,
@@ -97,8 +103,8 @@ def generate_launch_description():
                     '-world', 'nodding_lidar_world',
                     '-topic', '/robot_description',
                     '-name', 'nodding_lidar',
-                    '-x', '0',
-                    '-y', '-0.025',
+                    '-x', '2.0',
+                    '-y', '-2.025',
                     '-z', '0.5',
                 ],
                 output='screen',
@@ -113,9 +119,29 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration('rviz')),
         output='screen',
     )
+    point_cloud = TimerAction(
+        period=8.0,
+        actions=[
+            Node(
+                package='lidar_scripts',
+                executable='moving_pcd',
+                output='screen',
+                parameters=[{
+                    'use_sim_time': True,
+                    'base_frame': 'base_link',
+                }],
+                condition=IfCondition(LaunchConfiguration('point_cloud')),
+            )
+        ],
+    )
 
     return LaunchDescription([
         DeclareLaunchArgument('rviz', default_value='true', description='Start RViz2'),
+        DeclareLaunchArgument(
+            'point_cloud',
+            default_value='true',
+            description='Start the scan-to-point-cloud node',
+        ),
         DeclareLaunchArgument('gazebo_gui', default_value='true', description='Start the Gazebo GUI'),
         DeclareLaunchArgument(
             'gazebo_joint_control',
@@ -138,6 +164,10 @@ def generate_launch_description():
             'IGN_GAZEBO_SYSTEM_PLUGIN_PATH',
             str(share.parent.parent / 'lib'),
         ),
+        AppendEnvironmentVariable(
+            'IGN_GAZEBO_RESOURCE_PATH',
+            str(share.parent),
+        ),
         gazebo,
         gazebo_server,
         bridge,
@@ -145,4 +175,5 @@ def generate_launch_description():
         joint_states,
         spawn_robot,
         rviz,
+        point_cloud,
     ])

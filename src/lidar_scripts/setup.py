@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'scan_to_cloud = lidar_scripts.scan_to_cloud:main',
+            'moving_pcd = lidar_scripts.moving_pcd:main',
         ],
     },
 )
