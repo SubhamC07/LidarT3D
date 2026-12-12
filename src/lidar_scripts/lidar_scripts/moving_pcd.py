@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nodding lidar -> deskewed 3D sweep clouds for a MOVING robot (no mapping).
+"""Nodding lidar -> continuously published, deskewed 3D cloud for a MOVING robot.
 
 Every lidar ray is transformed with the full chain, evaluated at that ray's
 own timestamp:
@@ -9,20 +9,23 @@ own timestamp:
   * T_base<-lidar(t)  : TF (encodes the nodding / crank angle)
   * T_fixed<-base(t)  : /odom, interpolated (lerp + slerp) to the ray time
 
-Because all points live in the fixed (odom) frame, robot motion during a
-sweep no longer smears the cloud, and sweeps taken at different robot poses
-can be concatenated safely.
+All points live in the fixed (odom) frame, so robot motion during a sweep does
+not smear the cloud and scans taken at different robot poses can be combined.
 
-How many crank revolutions go into one output cloud is decided by odom:
-  * robot (almost) still  -> accumulate up to `max_revolutions` (dense cloud)
-  * robot moved/turned more than the limits since the window started
-    -> close the window at the next revolution boundary
-       (but never before `min_revolutions`).
-Windows always start and end on crank-revolution boundaries, so each cloud
-has complete nodding coverage.
+The accumulated cloud is published after EVERY scan. It is a rolling window:
+
+    current (in-progress) crank turn  +  the last n completed turns
+
+where n is chosen from odom between `min_revolutions` and `max_revolutions`:
+  * robot still      -> n grows up to `max_revolutions` (dense cloud)
+  * robot moves/turns -> turns captured more than `max_window_translation` m
+    or `max_window_rotation_deg` degrees ago are dropped, down to
+    `min_revolutions` turns (so the cloud always keeps full nodding coverage).
+Old turns slide out one scan at a time, so the published cloud never resets
+or collapses. With `save_dir` set, one .pcd is written per completed turn.
 """
 from bisect import bisect_right
-from collections import deque
+from collections import deque, namedtuple
 import math
 import os
 
@@ -203,11 +206,80 @@ class CrankCycleAccumulator:
         return True
 
 
+Chunk = namedtuple('Chunk', 'turn end_ns position quat points')
+
+
+class RollingWindow:
+    """Fixed-frame scan chunks: the current crank turn plus recent turns.
+
+    `turn` counts completed crank turns. A chunk captured `back` turns ago
+    (back = 0 for the turn in progress) is kept while
+
+        back <= min_turns                                   (always), or
+        back <= max_turns and the robot has not moved more than
+        max_translation / max_rotation since the chunk was captured.
+
+    Chunks are dropped oldest-first as scans arrive, so the window slides
+    smoothly instead of being reset.
+    """
+
+    def __init__(self, min_turns, max_turns, max_translation, max_rotation):
+        self.min_turns = min_turns
+        self.max_turns = max_turns
+        self.max_translation = max_translation
+        self.max_rotation = max_rotation
+        self.turn = 0
+        self.chunks = deque()
+
+    def add(self, points, end_ns, position, quat):
+        self.chunks.append(Chunk(self.turn, end_ns, position, quat, points))
+        self.trim()
+
+    def complete_turn(self):
+        self.turn += 1
+        self.trim()
+
+    def moved_too_far(self, a, b):
+        if self.max_translation > 0 and (
+            np.linalg.norm(a.position - b.position) > self.max_translation
+        ):
+            return True
+        if self.max_rotation > 0:
+            dot = min(1.0, abs(float(np.dot(a.quat, b.quat))))
+            if 2.0 * math.acos(dot) > self.max_rotation:
+                return True
+        return False
+
+    def trim(self):
+        if not self.chunks:
+            return
+        newest = self.chunks[-1]
+        kept = 0
+        for chunk in reversed(self.chunks):
+            back = self.turn - chunk.turn
+            if back > self.max_turns or (
+                back > self.min_turns and self.moved_too_far(newest, chunk)
+            ):
+                break
+            kept += 1
+        while len(self.chunks) > kept:
+            self.chunks.popleft()
+
+    def turns_in_window(self):
+        return len({chunk.turn for chunk in self.chunks})
+
+    def point_count(self):
+        return sum(len(chunk.points) for chunk in self.chunks)
+
+    def points(self):
+        return np.concatenate([chunk.points for chunk in self.chunks], axis=0)
+
+
 # --------------------------------------------------------------------------
 # node
 # --------------------------------------------------------------------------
 class ScanToCloudOdom(Node):
-    """Publish deskewed per-scan clouds and odom-adaptive sweep clouds."""
+    """Publish deskewed per-scan clouds and a continuously updated rolling cloud."""
 
     def __init__(self):
         super().__init__('scan_to_cloud_odom')
@@ -220,13 +292,13 @@ class ScanToCloudOdom(Node):
         self.declare_parameter('fixed_frame', '')
         self.declare_parameter('points_topic', '/points')
         self.declare_parameter('accumulated_points_topic', '/points_accumulated')
-        # 'fixed' -> sweep cloud in the odom frame
-        # 'base'  -> sweep cloud re-expressed in base_link at the sweep end
+        # 'fixed' -> rolling cloud in the odom frame
+        # 'base'  -> rolling cloud re-expressed in base_link at the newest scan
         self.declare_parameter('output_frame', 'fixed')
+        # completed crank turns kept besides the one in progress
         self.declare_parameter('min_revolutions', 1)
         self.declare_parameter('max_revolutions', 7)
-        # window closes early when the robot moved/turned more than this
-        # (0 disables the respective limit)
+        # turns older than this much motion are dropped (0 disables a limit)
         self.declare_parameter('max_window_translation', 0.10)
         self.declare_parameter('max_window_rotation_deg', 5.0)
         self.declare_parameter('odom_buffer_sec', 5.0)
@@ -234,6 +306,7 @@ class ScanToCloudOdom(Node):
         self.declare_parameter('pose_time_quantum_ms', 2.0)
         self.declare_parameter('voxel_size', 0.0)  # 0 disables
         self.declare_parameter('save_dir', '')  # '' disables PCD saving
+        self.declare_parameter('save_every_revolutions', 1)
 
         self.scan_topic = self.get_parameter('scan_topic').value
         self.joint_state_topic = self.get_parameter('joint_state_topic').value
@@ -242,12 +315,12 @@ class ScanToCloudOdom(Node):
         self.base_frame = self.get_parameter('base_frame').value
         self.fixed_frame = self.get_parameter('fixed_frame').value
         self.output_frame = self.get_parameter('output_frame').value
-        self.min_revolutions = int(self.get_parameter('min_revolutions').value)
-        self.max_revolutions = int(self.get_parameter('max_revolutions').value)
-        self.max_translation = float(
+        min_revolutions = int(self.get_parameter('min_revolutions').value)
+        max_revolutions = int(self.get_parameter('max_revolutions').value)
+        max_translation = float(
             self.get_parameter('max_window_translation').value
         )
-        self.max_rotation = math.radians(
+        max_rotation = math.radians(
             float(self.get_parameter('max_window_rotation_deg').value)
         )
         self.quantum_ns = int(
@@ -255,15 +328,18 @@ class ScanToCloudOdom(Node):
         )
         self.voxel_size = float(self.get_parameter('voxel_size').value)
         self.save_dir = self.get_parameter('save_dir').value
+        self.save_every = int(self.get_parameter('save_every_revolutions').value)
 
         if self.output_frame not in ('fixed', 'base'):
             raise ValueError("output_frame must be 'fixed' or 'base'")
-        if self.min_revolutions < 1 or self.max_revolutions < self.min_revolutions:
+        if min_revolutions < 1 or max_revolutions < min_revolutions:
             raise ValueError('need 1 <= min_revolutions <= max_revolutions')
-        if self.max_translation < 0 or self.max_rotation < 0:
+        if max_translation < 0 or max_rotation < 0:
             raise ValueError('window motion limits must be non-negative')
         if self.quantum_ns < 0 or self.voxel_size < 0:
             raise ValueError('pose_time_quantum_ms and voxel_size must be >= 0')
+        if self.save_every < 1:
+            raise ValueError('save_every_revolutions must be >= 1')
         if self.save_dir:
             os.makedirs(self.save_dir, exist_ok=True)
 
@@ -281,15 +357,11 @@ class ScanToCloudOdom(Node):
         self.odom = OdomBuffer(float(self.get_parameter('odom_buffer_sec').value))
         self.checked_child_frame = False
         self.cycle = CrankCycleAccumulator()
-        self.boundaries = deque(maxlen=100)  # revolution boundary times [ns]
+        self.boundaries = deque(maxlen=100)  # completed-turn times [ns]
         self.pending_scans = deque()
-
-        # current accumulation window
-        self.synced = False
-        self.window_chunks = []
-        self.window_revs = 0
-        self.window_start_pose = None
-        self.sweep_seq = 0
+        self.window = RollingWindow(
+            min_revolutions, max_revolutions, max_translation, max_rotation
+        )
 
         self.scan_sub = self.create_subscription(
             LaserScan, self.scan_topic, self.scan_callback,
@@ -304,10 +376,10 @@ class ScanToCloudOdom(Node):
         self.scan_timer = self.create_timer(0.01, self.process_pending_scans)
         self.get_logger().info(
             f'{self.scan_topic} -> fixed frame using {self.odom_topic} + TF; '
-            f'sweeps of {self.min_revolutions}..{self.max_revolutions} turns of '
-            f'{self.crank_joint}, closing early after '
-            f'{self.max_translation} m / '
-            f'{math.degrees(self.max_rotation):.1f} deg of motion'
+            f'publishing a rolling cloud after every scan: current turn of '
+            f'{self.crank_joint} + {min_revolutions}..{max_revolutions} '
+            f'completed turns, older turns dropped after '
+            f'{max_translation} m / {math.degrees(max_rotation):.1f} deg'
         )
 
     # ------------------------------------------------------------ inputs
@@ -344,9 +416,7 @@ class ScanToCloudOdom(Node):
         stamp_ns = stamp_to_ns(msg.header.stamp)
         if stamp_ns == 0:
             stamp_ns = self.get_clock().now().nanoseconds
-        first_sample = self.cycle.previous_position is None
-        if self.cycle.update(position) or first_sample:
-            # first sample = start of the very first window
+        if self.cycle.update(position):
             self.boundaries.append(stamp_ns)
 
     def scan_callback(self, scan):
@@ -412,16 +482,20 @@ class ScanToCloudOdom(Node):
         if points is None:
             return True
 
-        # close/advance windows for every revolution boundary before this scan
+        # crank turns that finished before this scan slide the window first
         while self.boundaries and self.boundaries[0] <= start_ns:
-            self.on_boundary(self.boundaries.popleft())
+            self.on_turn_complete(self.boundaries.popleft())
 
         header = Header()
         header.stamp = scan.header.stamp
         header.frame_id = self.fixed_frame
         self.points_pub.publish(make_cloud(header, points))
-        if self.synced:
-            self.window_chunks.append(points)
+
+        pose = self.odom.pose_at(start_ns)
+        if pose is None:
+            return True
+        self.window.add(points, last_ns, pose[0], pose[1])
+        self.publish_window()  # continuous: after every scan
         return True
 
     def convert_scan(self, scan, start_ns):
@@ -485,80 +559,53 @@ class ScanToCloudOdom(Node):
 
         return np.einsum('nij,nj->ni', rotations[inverse], local) + translations[inverse]
 
-    # ------------------------------------------------------- sweep window
-    def begin_window(self, boundary_ns):
-        self.window_chunks = []
-        self.window_revs = 0
-        self.window_start_pose = self.odom.pose_at(boundary_ns)
-
-    def window_motion(self, boundary_ns):
-        """(translation [m], rotation [rad]) since the window started."""
-        now = self.odom.pose_at(boundary_ns)
-        start = self.window_start_pose
-        if now is None or start is None:
-            return None, None
-        translation = float(np.linalg.norm(now[0] - start[0]))
-        dot = min(1.0, abs(float(np.dot(now[1], start[1]))))
-        return translation, 2.0 * math.acos(dot)
-
-    def on_boundary(self, boundary_ns):
-        if not self.synced:
-            self.synced = True
-            self.begin_window(boundary_ns)
-            return
-        if not self.window_chunks:
-            self.begin_window(boundary_ns)
-            return
-
-        self.window_revs += 1
-        moved, turned = self.window_motion(boundary_ns)
-        limit_hit = moved is not None and (
-            (self.max_translation > 0 and moved > self.max_translation)
-            or (self.max_rotation > 0 and turned > self.max_rotation)
-        )
-        if self.window_revs >= self.max_revolutions or (
-            self.window_revs >= self.min_revolutions and limit_hit
-        ):
-            self.publish_window(boundary_ns, moved, turned)
-            self.begin_window(boundary_ns)
-
-    def publish_window(self, end_ns, moved, turned):
-        points = np.concatenate(self.window_chunks, axis=0)
+    # ------------------------------------------------------- rolling cloud
+    def window_cloud(self):
+        """Current window as (points, frame_id, stamp_ns) in the output frame."""
+        end_ns = self.window.chunks[-1].end_ns
+        points = self.window.points()
         if self.voxel_size > 0:
             points = voxel_filter(points, self.voxel_size)
-
         frame_id = self.fixed_frame
         if self.output_frame == 'base':
             pose = self.odom.pose_at(end_ns)
             if pose is None:
                 self.get_logger().warning(
-                    'No odom pose at sweep end; publishing in the fixed frame'
+                    'No odom pose for the newest scan; publishing in the fixed frame',
+                    throttle_duration_sec=2.0,
                 )
             else:
                 # p_base = R^T (p_fixed - t)
                 points = (points - pose[0]) @ quat_to_matrix(pose[1])
                 frame_id = self.base_frame
+        return points, frame_id, end_ns
 
+    def publish_window(self):
+        if not self.window.chunks:
+            return
+        points, frame_id, end_ns = self.window_cloud()
         header = Header()
         header.stamp = Time(nanoseconds=end_ns).to_msg()
         header.frame_id = frame_id
         self.accumulated_pub.publish(make_cloud(header, points))
 
-        if self.save_dir:
+    def on_turn_complete(self, boundary_ns):
+        self.window.complete_turn()
+        turn = self.window.turn
+        if not self.window.chunks:
+            return
+        self.get_logger().info(
+            f'Crank turn {turn} complete: window holds '
+            f'{self.window.turns_in_window()} turn(s), '
+            f'{self.window.point_count()} points'
+        )
+        if self.save_dir and turn % self.save_every == 0:
+            points, _, end_ns = self.window_cloud()
             path = os.path.join(
-                self.save_dir, f'sweep_{self.sweep_seq:05d}_{end_ns}.pcd'
+                self.save_dir, f'turn_{turn:05d}_{end_ns}.pcd'
             )
             write_pcd(path, points)
-        self.sweep_seq += 1
-
-        motion = (
-            'n/a' if moved is None
-            else f'{moved:.3f} m / {math.degrees(turned):.1f} deg'
-        )
-        self.get_logger().info(
-            f'Sweep {self.sweep_seq}: {self.window_revs} turn(s), '
-            f'{points.shape[0]} points in {frame_id}, motion {motion}'
-        )
+            self.get_logger().info(f'Saved {path} ({points.shape[0]} points)')
 
 
 def main(args=None):
