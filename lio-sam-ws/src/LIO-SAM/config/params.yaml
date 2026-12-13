@@ -28,8 +28,8 @@
     N_SCAN: 32                                   # number of lidar channels (Helios-32: 32)
     Horizon_SCAN: 1800                          # lidar horizontal resolution (Helios-32: 1800)
     downsampleRate: 1                            # default: 1. Downsample your data if too many
-    lidarMinRange: 0.2                           # default: 1.0, minimum lidar range to be used (Helios-32: 0.2)
-    lidarMaxRange: 50.0                        # default: 1000.0, maximum lidar range to be used (Helios-32: 200)
+    lidarMinRange: 0.5                          # default: 1.0, minimum lidar range to be used (Helios-32: 0.2)
+    lidarMaxRange: 8.0                        # default: 1000.0, maximum lidar range to be used (Helios-32: 200)
 
     # IMU Settings
     imuAccNoise: 3.9939570888238808e-03
@@ -40,7 +40,7 @@
 
     imuRPYWeight: 0.1                             # Increased from 0.01 - stronger IMU orientation constraint
 
-    extrinsicTrans: [-0.1710, 0.0, -0.0908]
+    extrinsicTrans: [0.0, 0.0, 0.101] #[-0.1710, 0.0, -0.0908]
     extrinsicRot: [1.0, 0.0, 0.0,
                   0.0, -1.0, 0.0,
                   0.0, 0.0, -1.0]
